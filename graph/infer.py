@@ -746,8 +746,10 @@ def main():
                     help="Path to best.pt from v6 train.py")
     ap.add_argument("--out", default=None,
                     help="Output parquet path (default: <checkpoint_dir>/v6_preds.parquet)")
-    ap.add_argument("--batch-size",  type=int,   default=128)
-    ap.add_argument("--device",      type=str,   default="cuda")
+    ap.add_argument("--batch-size",  type=int,   default=128,
+                    help="Inference batch size (default: 128).")
+    ap.add_argument("--device",      type=str,   default="cuda",
+                    help="PyTorch device string, e.g. cuda:0 (default: cuda).")
 
     # ── input mode (pick one) ─────────────────────────────────────────────
     grp = ap.add_mutually_exclusive_group(required=True)
