@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Checkpoints and run artifacts
+tmp/
+runs/
+*.pth
+*.pt
+pretrained_weights/
+
+# Data
+*.zarr/
+cache/
+*.parquet
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Credentials — never commit the real config
+graph/config.py
+
+# Misc
+*.png
+*.mp4
+*.webm
+.DS_Store
