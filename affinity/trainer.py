@@ -41,9 +41,8 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 # ── upstream imports ──────────────────────────────────────────────────────────
-SAM4EM_DIR = (
-    Path(__file__).parent.parent.parent / "sam4em-zarr-pipeline" / "third_party" / "SAM4EM"
-)
+# third_party/sam4em_upstream/ is populated by: git submodule update --init --recursive
+SAM4EM_DIR = Path(__file__).parent.parent / "third_party" / "sam4em_upstream"
 if str(SAM4EM_DIR) not in sys.path:
     sys.path.insert(0, str(SAM4EM_DIR))
 
