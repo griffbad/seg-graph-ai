@@ -137,7 +137,8 @@ def get_args_parser():
     p.add_argument("--no_tensorboard",    action="store_false",  dest="enable_tensorboard")
 
     # ── zarr data ──────────────────────────────────────────────────────────
-    p.add_argument("--zarr_path",         default=None, type=str)
+    p.add_argument("--zarr_path",         default=None, type=str,
+                   help="Single zarr store path (alternative to --zarr_pairs_csv for one dataset).")
     p.add_argument("--zarr_pairs_csv",    default=None, type=str,
                    help="CSV with columns: raw_zarr, label_zarr [, raw_key, label_key, raw_z_axis, label_z_axis]")
     p.add_argument("--zarr_raw_key",      default="RAW",   type=str,

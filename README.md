@@ -175,6 +175,27 @@ python graph/infer.py --checkpoint cache/my_dataset/runs/.../best.pt \
 python graph/infer.py --help
 ```
 
+#### infer.py flags
+
+**Input mode (mutually exclusive, one required)**
+
+| Flag | Description |
+|---|---|
+| `--parquet PATH` | Single chunk parquet for a quick test (no MongoDB needed) |
+| `--all-edges-parquet PATH` | Full edges parquet (e.g. `edges_labeled.parquet`) |
+| `--bbox z0,z1,y0,y1,x0,x1` | Voxel bounding box — queries MongoDB |
+
+**Other flags**
+
+| Flag | Default | Description |
+|---|---|---|
+| `--checkpoint PATH` | required | Path to `best.pt` from `train.py` |
+| `--out PATH` | auto | Output parquet path (default: `<checkpoint_dir>/v6_predictions.parquet`) |
+| `--batch-size N` | 128 | Inference batch size |
+| `--device DEVICE` | `cuda` | PyTorch device string |
+
+**Output columns** added to the edge table: `p_merge`, `p_merge_adj` (fragment-size adjusted), `n_vox_u`, `n_vox_v`, `brightness_u`, `brightness_v`, `low_confidence`.
+
 ## Channel layout
 
 The model sees these channels after crop extraction and GPU-side contact zone
@@ -207,8 +228,59 @@ PYTHONPATH=third_party/sam4em_upstream python scripts/train_affinity.py \
 Full-volume affinity prediction:
 
 ```bash
-PYTHONPATH=third_party/sam4em_upstream python scripts/predict_fullvol.py --help
+PYTHONPATH=third_party/sam4em_upstream python scripts/predict_fullvol.py \
+  --checkpoint runs/my_run/models/best_weights/last.pth \
+  --sam2_base_ckpt third_party/sam4em_upstream/pretrained_weights/sam2_hiera_base_plus.pt \
+  --zarr_path /path/to/input.zarr --raw_key RAW \
+  --out_zarr /path/to/output.zarr \
+  --tile_size 200 --overlap 100 --encode_batch 8 \
+  --device cuda:0 --n_workers 3
+
+python scripts/predict_fullvol.py --help
 ```
+
+#### predict_fullvol.py flags
+
+**I/O**
+
+| Flag | Default | Description |
+|---|---|---|
+| `--checkpoint PATH` | required | Trained SAM4EM-Affinity checkpoint (`.pth`) |
+| `--sam2_base_ckpt PATH` | required | Pretrained SAM2 base checkpoint (`.pt`) |
+| `--zarr_path PATH` | required | Input zarr store |
+| `--raw_key KEY` | `raw` | Array key in the input zarr |
+| `--out_zarr PATH` | required | Output zarr store |
+| `--out_key KEY` | `pred` | Key for output arrays (`pred` and `pred_aff`) |
+
+**Tiling**
+
+| Flag | Default | Description |
+|---|---|---|
+| `--tile_size N` | 200 | XY tile size in pixels |
+| `--overlap N` | 32 | Pixel overlap between tiles for seamless blending |
+| `--block_size N` | 512 | XY accumulation block size (larger = more RAM, fewer zarr writes) |
+| `--canvas_embed` | off | Embed small tiles in a zero-padded canvas instead of resizing |
+
+**Inference**
+
+| Flag | Default | Description |
+|---|---|---|
+| `--encode_batch N` | 8 | Z slices per encoder forward pass |
+| `--z_axis N` | auto | Z axis index (default: smallest dimension) |
+| `--device DEVICE` | `cuda:0` | PyTorch device string |
+| `--n_workers N` | 1 | Parallel model instances on the GPU |
+| `--no_amp` | off | Disable AMP mixed precision |
+| `--no_compile` | off | Disable `torch.compile` |
+| `--bias_sigma N` | 400 | Local bias correction filter radius in pixels (0 = disable) |
+| `--overwrite` | off | Ignore existing progress and restart |
+
+**Model (usually loaded from `settings.json` in the checkpoint dir)**
+
+| Flag | Default | Description |
+|---|---|---|
+| `--lora N` | 100 | LoRA rank for the image encoder |
+| `--double_mask` | off | Enable the second mask decoder head |
+| `--mem_avg_parm F` | 0.1 | EMA coefficient for memory bank update |
 
 ## Data format
 

@@ -53,8 +53,9 @@ numcodecs.blosc.set_nthreads(4)
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 _REPO = Path(__file__).resolve().parent
+_SAM4EM_DIR = _REPO.parent / "third_party" / "sam4em_upstream"
 sys.path.insert(0, str(_REPO))
-sys.path.insert(0, str(_REPO.parent / "sam4em-zarr-pipeline" / "third_party" / "SAM4EM"))
+sys.path.insert(0, str(_SAM4EM_DIR))
 
 from sam4em_affinity.affinity_head import AffinityHead
 from sam4em_affinity.sam_affinity_wrapper import SamAffinityWrapper
@@ -692,33 +693,59 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
-    p.add_argument("--checkpoint", required=True)
-    p.add_argument("--sam2_base_ckpt", required=True)
-    p.add_argument("--zarr_path", required=True)
-    p.add_argument("--raw_key", default="raw")
-    p.add_argument("--out_zarr", required=True)
-    p.add_argument("--out_key", default="pred")
+    p.add_argument("--checkpoint", required=True,
+                   help="Path to trained SAM4EM-Affinity checkpoint (.pth).")
+    p.add_argument("--sam2_base_ckpt", required=True,
+                   help="Path to the pretrained SAM2 base checkpoint (.pt).")
+    p.add_argument("--zarr_path", required=True,
+                   help="Path to the input zarr store containing raw EM data.")
+    p.add_argument("--raw_key", default="raw",
+                   help="Array key within the input zarr (default: raw).")
+    p.add_argument("--out_zarr", required=True,
+                   help="Path to the output zarr store (created if it doesn't exist).")
+    p.add_argument("--out_key", default="pred",
+                   help="Array key for output predictions (default: pred). "
+                        "Affinity is written to <out_key>_aff.")
     p.add_argument("--accum_dir", default=None,
                    help="Ignored (accumulation is now in RAM). Kept for backwards compatibility.")
 
-    p.add_argument("--z_axis", type=int, default=None)
-    p.add_argument("--tile_size", type=int, default=200)
-    p.add_argument("--overlap", type=int, default=32)
-    p.add_argument("--encode_batch", type=int, default=8)
-    p.add_argument("--canvas_embed", action="store_true", default=False)
-    p.add_argument("--device", default="cuda:0")
-    p.add_argument("--no_amp", action="store_true")
-    p.add_argument("--no_compile", action="store_true")
+    p.add_argument("--z_axis", type=int, default=None,
+                   help="Z axis index in the raw array. Default: auto-detect as the smallest dimension.")
+    p.add_argument("--tile_size", type=int, default=200,
+                   help="Spatial tile size in pixels (default: 200). Must fit in GPU memory.")
+    p.add_argument("--overlap", type=int, default=32,
+                   help="Overlap between adjacent tiles in pixels for seamless blending (default: 32).")
+    p.add_argument("--encode_batch", type=int, default=8,
+                   help="Z slices per encoder forward pass (default: 8). Higher = more GPU memory, "
+                        "better throughput.")
+    p.add_argument("--canvas_embed", action="store_true", default=False,
+                   help="Embed tiles smaller than img_size into a zero-padded canvas instead of "
+                        "resizing. Preserves pixel-accurate resolution for small tiles.")
+    p.add_argument("--device", default="cuda:0",
+                   help="PyTorch device string, e.g. cuda:0 (default: cuda:0).")
+    p.add_argument("--no_amp", action="store_true",
+                   help="Disable AMP mixed precision (use full float32).")
+    p.add_argument("--no_compile", action="store_true",
+                   help="Disable torch.compile on the image encoder and FPN.")
     p.add_argument("--n_workers", type=int, default=1,
-                   help="Number of parallel model instances on the GPU (default: 1)")
+                   help="Number of parallel model instances on the GPU (default: 1). "
+                        "Multiple workers pipeline CPU I/O with GPU compute.")
     p.add_argument("--overwrite", action="store_true",
-                   help="Ignore existing progress and restart from scratch")
+                   help="Ignore existing progress and restart from scratch.")
 
-    p.add_argument("--lora", type=int, default=100)
-    p.add_argument("--double_mask", action="store_true")
-    p.add_argument("--mem_avg_parm", type=float, default=0.1)
-    p.add_argument("--bias_sigma", type=int, default=400)
-    p.add_argument("--block_size", type=int, default=512)
+    p.add_argument("--lora", type=int, default=100,
+                   help="LoRA rank (default: 100). Overridden by settings.json if present.")
+    p.add_argument("--double_mask", action="store_true",
+                   help="Enable the second mask decoder head. Overridden by settings.json if present.")
+    p.add_argument("--mem_avg_parm", type=float, default=0.1,
+                   help="EMA coefficient for memory bank update (default: 0.1). "
+                        "Overridden by settings.json if present.")
+    p.add_argument("--bias_sigma", type=int, default=400,
+                   help="Sigma (pixels) of local bias correction filter (0=disable, default: 400). "
+                        "Corrects spatially varying brightness bias in the output.")
+    p.add_argument("--block_size", type=int, default=512,
+                   help="XY block size for block-wise output accumulation (default: 512). "
+                        "Larger blocks use more RAM but reduce zarr write overhead.")
 
     args = p.parse_args()
 

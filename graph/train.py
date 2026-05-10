@@ -856,28 +856,43 @@ if __name__ == "__main__":
     import json as _json
 
     p = argparse.ArgumentParser()
-    p.add_argument("--config",       type=str,   default=None)
+    p.add_argument("--config",       type=str,   default=None,
+                   help="JSON file with default flag values; CLI flags override it.")
     # ── training loop ─────────────────────────────────────────────────────────
-    p.add_argument("--n-iters",      type=int,   default=None)
-    p.add_argument("--val-every",    type=int,   default=None)
-    p.add_argument("--val-batches",  type=int,   default=None)
-    p.add_argument("--log-every",    type=int,   default=None)
-    p.add_argument("--batch-size",   type=int,   default=None)
-    p.add_argument("--grad-accum",   type=int,   default=None)
-    p.add_argument("--lr",           type=float, default=None)
-    p.add_argument("--val-frac",     type=float, default=None)
-    p.add_argument("--num-workers",  type=int,   default=None)
-    p.add_argument("--prefetch-factor", type=int, default=None)
-    p.add_argument("--seed",         type=int,   default=None)
-    p.add_argument("--device",       type=str,   default=None)
+    p.add_argument("--n-iters",      type=int,   default=None,
+                   help="Total training iterations (default: 10000).")
+    p.add_argument("--val-every",    type=int,   default=None,
+                   help="Run validation every N iterations (default: 500).")
+    p.add_argument("--val-batches",  type=int,   default=None,
+                   help="Batches per validation pass (default: 64).")
+    p.add_argument("--log-every",    type=int,   default=None,
+                   help="Log training loss every N iterations (default: 10).")
+    p.add_argument("--batch-size",   type=int,   default=None,
+                   help="Batch size (default: 16).")
+    p.add_argument("--grad-accum",   type=int,   default=None,
+                   help="Gradient accumulation steps (default: 1).")
+    p.add_argument("--lr",           type=float, default=None,
+                   help="Peak learning rate; decays to lr/20 via CosineAnnealingLR (default: 3e-4).")
+    p.add_argument("--val-frac",     type=float, default=None,
+                   help="Fraction of data held out for validation (default: 0.15).")
+    p.add_argument("--num-workers",  type=int,   default=None,
+                   help="DataLoader worker processes (default: 8).")
+    p.add_argument("--prefetch-factor", type=int, default=None,
+                   help="Batches prefetched per worker (default: 4).")
+    p.add_argument("--seed",         type=int,   default=None,
+                   help="Random seed (default: 42).")
+    p.add_argument("--device",       type=str,   default=None,
+                   help="PyTorch device, e.g. cuda:0 (default: auto-detect).")
     p.add_argument("--merge-ratio",  type=float, default=None,
                    help="Merges per split in each chunk group (1.0=50/50)")
     p.add_argument("--pos-weight",   type=float, default=None,
                    help="BCE/focal pos_weight (default 1.0 with balanced loader; "
                         "set to n_split/n_merge ~4.7 to calibrate for real prior)")
     # ── checkpoint ────────────────────────────────────────────────────────────
-    p.add_argument("--checkpoint",   type=str,   default=None)
-    p.add_argument("--resume",       action="store_true", default=False)
+    p.add_argument("--checkpoint",   type=str,   default=None,
+                   help="Path to a .pt checkpoint to load weights from.")
+    p.add_argument("--resume",       action="store_true", default=False,
+                   help="Resume training state (optimizer, scheduler, iteration) from checkpoint.")
     # ── model architecture ────────────────────────────────────────────────────
     p.add_argument("--model",        type=str,   default=None,
                    choices=["v1", "v2"], help="v1=MergeSplitNet  v2=MergeSplitNetV2")
